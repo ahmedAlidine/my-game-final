@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -22,7 +22,7 @@ jobs:
       - name: Setup Capacitor & Build APK
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "My Game" "com.mygame.app" --web-dir=dist
+          echo '{"appId":"com.mygame.app","appName":"My Game","webDir":"dist"}' > capacitor.config.json
           npx cap add android
           npx cap sync
           cd android && chmod +x gradlew && ./gradlew assembleDebug
