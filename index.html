@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-touch-fullscreen" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="msapplication-navbutton-color" content="#0c0a09" />
+    <meta name="theme-color" content="#0c0a09" />
+    <title>القاعدة التكتيكية - Modern Ops | MODERN TACTICAL OPS</title>
+    <meta
+      name="description"
+      content="القاعدة التكتيكية - Modern Ops: تجربة حرب حديثة تكتيكية ثلاثية الأبعاد بطائرات مقاتلة نفاثة، دبابات حديثة، وترسانة قوات خاصة"
+    />
+    <meta property="og:title" content="القاعدة التكتيكية - Modern Ops | MODERN TACTICAL OPS" />
+    <meta
+      property="og:description"
+      content="القاعدة التكتيكية - Modern Ops: تجربة حرب حديثة تكتيكية ثلاثية الأبعاد بطائرات مقاتلة نفاثة، دبابات حديثة، وترسانة قوات خاصة"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_a4af70b6_6a646738.jpg" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_9485eac0__1__c53e3830.jpg" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_614d9fed_684187f6.jpg" />
+    <link rel="preload" as="image" href="/assets/aistudio/image_2e1bda79_af8272f1.jpg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-stone-950 text-stone-100 overflow-hidden select-none">
+    <div id="root"></div>
+    <script>
+      (function () {
+        var INITIAL_VERSION = '1.0.12';
+        var STORAGE_KEY = 'installed_game_version';
+        var APP_CONFIG_URL = 'https://my-game-26f33-default-rtdb.firebaseio.com/app_config.json';
+
+        function normalizeVer(raw) {
+          return typeof raw === 'string' ? raw.trim().replace(/^v/i, '') : '';
+        }
+
+        function compareVer(a, b) {
+          var pa = normalizeVer(a).split(/[^0-9]+/).filter(Boolean).map(function (n) { return parseInt(n, 10) || 0; });
+          var pb = normalizeVer(b).split(/[^0-9]+/).filter(Boolean).map(function (n) { return parseInt(n, 10) || 0; });
+          var len = Math.max(pa.length, pb.length, 3);
+          for (var i = 0; i < len; i++) {
+            var va = pa[i] || 0;
+            var vb = pb[i] || 0;
+            if (va !== vb) return va > vb ? 1 : -1;
+          }
+          return 0;
+        }
+
+        function getInstalledVer() {
+          var saved = '';
+          try {
+            saved = normalizeVer(window.localStorage.getItem(STORAGE_KEY));
+          } catch (e) {}
+          var urlVer = '';
+          try {
+            var sp = new URLSearchParams(window.location.search);
+            urlVer = normalizeVer(sp.get('v'));
+          } catch (e) {}
+          var base = saved || INITIAL_VERSION;
+          return urlVer && compareVer(urlVer, base) > 0 ? urlVer : base;
+        }
+
+        function showSilentUpdateScreen(currentVer, remoteVer) {
+          if (document.getElementById('silent-auto-update-overlay')) return;
+          var root = document.createElement('div');
+          root.id = 'silent-auto-update-overlay';
+          root.setAttribute('dir', 'rtl');
+          root.setAttribute('role', 'status');
+          root.setAttribute('aria-live', 'polite');
+          root.setAttribute('data-testid', 'silent-update-screen');
+          root.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#06090e;color:#f8fafc;padding:20px;font-family:Cairo,sans-serif;user-select:none;';
+
+          var card = document.createElement('div');
+          card.style.cssText = 'width:100%;max-width:420px;border-radius:16px;background:linear-gradient(180deg,#131b26,#0a0f16);border:2px solid #fbbf24;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.95);text-align:center;';
+
+          var badge = document.createElement('div');
+          badge.style.cssText = 'width:60px;height:60px;margin:0 auto 14px;border-radius:16px;background:rgba(245,158,11,0.14);border:2px solid #fbbf24;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fbbf24;';
+          badge.textContent = '↻';
+
+          var title = document.createElement('h1');
+          title.style.cssText = 'margin:0 0 10px;font-size:21px;font-weight:800;color:#fcd34d;';
+          title.textContent = 'جاري تحميل وتثبيت التحديث...';
+
+          var verRow = document.createElement('div');
+          verRow.setAttribute('dir', 'ltr');
+          verRow.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;font-family:monospace;font-size:12px;font-weight:700;';
+
+          var curSpan = document.createElement('span');
+          curSpan.style.cssText = 'padding:2px 8px;border-radius:6px;background:#1e293b;border:1px solid #475569;color:#cbd5e1;';
+          curSpan.textContent = 'v' + currentVer;
+
+          var arrowSpan = document.createElement('span');
+          arrowSpan.style.cssText = 'color:#fbbf24;';
+          arrowSpan.textContent = '→';
+
+          var nextSpan = document.createElement('span');
+          nextSpan.style.cssText = 'padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.2);border:1px solid #fbbf24;color:#fde68a;';
+          nextSpan.textContent = 'v' + remoteVer;
+
+          verRow.appendChild(curSpan);
+          verRow.appendChild(arrowSpan);
+          verRow.appendChild(nextSpan);
+
+          var track = document.createElement('div');
+          track.style.cssText = 'width:100%;height:12px;border-radius:999px;background:#151e2b;border:1px solid #334155;overflow:hidden;';
+
+          var bar = document.createElement('div');
+          bar.setAttribute('data-testid', 'silent-update-progress');
+          bar.style.cssText = 'width:14%;height:100%;border-radius:999px;background:linear-gradient(90deg,#d97706,#f59e0b,#fde68a);transition:width 1.85s cubic-bezier(0.22,1,0.36,1);';
+          track.appendChild(bar);
+
+          var hint = document.createElement('p');
+          hint.style.cssText = 'margin:12px 0 0;font-size:12px;color:#94a3b8;';
+          hint.textContent = 'يتم تحديث القاعدة تلقائياً وإعادة التشغيل خلال لحظات...';
+
+          card.appendChild(badge);
+          card.appendChild(title);
+          card.appendChild(verRow);
+          card.appendChild(track);
+          card.appendChild(hint);
+          root.appendChild(card);
+          document.body.appendChild(root);
+
+          window.requestAnimationFrame(function () {
+            bar.style.width = '100%';
+          });
+        }
+
+        function clearAllCaches() {
+          if (!('caches' in window) || typeof window.caches.keys !== 'function') {
+            return Promise.resolve();
+          }
+          return window.caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
+          }).catch(function () {});
+        }
+
+        function triggerSilentUpdate(currentVer, remoteVer, rawUpdateUrl) {
+          if (window.__SILENT_UPDATE_IN_PROGRESS__) return;
+          window.__SILENT_UPDATE_IN_PROGRESS__ = {
+            currentVersion: currentVer,
+            targetVersion: remoteVer,
+          };
+
+          // Save the installed version immediately BEFORE reloading so reopening never repeats
+          try {
+            window.localStorage.setItem(STORAGE_KEY, remoteVer);
+          } catch (e) {}
+
+          showSilentUpdateScreen(currentVer, remoteVer);
+          void clearAllCaches();
+
+          window.setTimeout(function () {
+            var nextUrl = '';
+            try {
+              var cleanUpdate = typeof rawUpdateUrl === 'string' ? rawUpdateUrl.trim() : '';
+              var urlObj = cleanUpdate
+                ? new URL(cleanUpdate, window.location.href)
+                : new URL(window.location.href);
+              urlObj.searchParams.set('v', remoteVer);
+              nextUrl = urlObj.toString();
+            } catch (e) {
+              var sep = window.location.href.indexOf('?') !== -1 ? '&' : '?';
+              nextUrl = window.location.href + sep + 'v=' + encodeURIComponent(remoteVer);
+            }
+            window.location.href = nextUrl;
+          }, 2000);
+        }
+
+        var isLocalDevHost =
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1' ||
+          window.location.hostname === '[::1]' ||
+          window.location.hostname.indexOf('ais-dev-') === 0;
+
+        if ('serviceWorker' in navigator) {
+          if (isLocalDevHost) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (r) { r.unregister().catch(function () {}); });
+            }).catch(function () {});
+            void clearAllCaches();
+          } else if (
+            window.location.protocol === 'http:' ||
+            window.location.protocol === 'https:'
+          ) {
+            window.addEventListener('load', function () {
+              navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+            });
+          }
+        }
+
+        if (isLocalDevHost) {
+          return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return;
+        }
+
+        var installedVer = getInstalledVer();
+        var controller = typeof AbortController === 'function' ? new AbortController() : null;
+        var abortTimer = controller
+          ? window.setTimeout(function () { controller.abort(); }, 3500)
+          : 0;
+
+        fetch(APP_CONFIG_URL + '?t=' + Date.now(), {
+          cache: 'no-store',
+          signal: controller ? controller.signal : undefined,
+        })
+          .then(function (res) {
+            if (abortTimer) window.clearTimeout(abortTimer);
+            if (!res || !res.ok) return null;
+            return res.json();
+          })
+          .then(function (cfg) {
+            if (!cfg || typeof cfg !== 'object') return;
+            var rawUpdate = typeof cfg.update_url === 'string' ? cfg.update_url.trim() : '';
+            if (rawUpdate) {
+              try {
+                var targetOrigin = new URL(rawUpdate, window.location.href).origin;
+                if (targetOrigin !== window.location.origin) {
+                  return;
+                }
+              } catch (e) {
+                return;
+              }
+            }
+            var remoteVer = normalizeVer(cfg.latest_version);
+            if (remoteVer && compareVer(remoteVer, installedVer) > 0) {
+              triggerSilentUpdate(installedVer, remoteVer, rawUpdate);
+            }
+          })
+          .catch(function () {
+            if (abortTimer) window.clearTimeout(abortTimer);
+          });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
