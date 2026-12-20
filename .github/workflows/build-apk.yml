@@ -17,11 +17,11 @@ jobs:
           java-version: '17'
       - name: Install & Build Web
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
       - name: Setup Capacitor & Build APK
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           npx cap init "My Game" "com.mygame.app" --web-dir=dist
           npx cap add android
           npx cap sync
