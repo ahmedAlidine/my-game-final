@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { getLogicalViewportSize } from './landscapeOrientation.ts';
 
 export type ControlTabId = 'soldier' | 'aircraft' | 'vehicle' | 'drone';
 
@@ -654,12 +655,12 @@ export function getControlFixedStyle(
     viewport?: ViewportDimensions;
   }
 ): CSSProperties {
-  const vw =
-    context?.viewport?.width ??
-    (typeof window !== 'undefined' ? window.innerWidth : 0);
-  const vh =
-    context?.viewport?.height ??
-    (typeof window !== 'undefined' ? window.innerHeight : 0);
+  const fallbackVp =
+    !context?.viewport && typeof window !== 'undefined'
+      ? getLogicalViewportSize()
+      : null;
+  const vw = context?.viewport?.width ?? fallbackVp?.width ?? 0;
+  const vh = context?.viewport?.height ?? fallbackVp?.height ?? 0;
 
   const resolved =
     context && vw > 0 && vh > 0

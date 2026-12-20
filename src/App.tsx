@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Maximize2,
   Minimize2,
@@ -77,9 +77,16 @@ import {
   exitAppFullscreen,
   getFullscreenElement,
   isFullscreenActive,
+  lockLandscapeIfMobile,
   requestAppFullscreen,
+  shouldIgnoreAutoFullscreenTarget,
   subscribeFullscreenChange,
 } from './utils/fullscreen';
+import {
+  CSS_LANDSCAPE_DATA_ATTR,
+  getLiveClientToLogical,
+  isTouchMobileDevice,
+} from './utils/landscapeOrientation';
 import { computeUnifiedLoadProgress } from './utils/loadingProgress';
 import { StartupLoadingScreen } from './components/StartupLoadingScreen';
 import { OnlineLoadingScreen } from './components/OnlineLoadingScreen';
@@ -99,7 +106,7 @@ import {
   savePlayerProfileSync,
   savePlayerProfileToIndexedDb,
 } from './utils/playerProfile';
-import { useViewportSize } from './utils/useViewportSize';
+import { useOrientationViewport } from './utils/useViewportSize';
 import { WEAPON_CATALOG_ORDER, WEAPON_SPECS } from './scene/weaponsModel';
 import { groundHeightAt } from './scene/terrain';
 import {
@@ -640,7 +647,14 @@ export default function App() {
   const leanRightTouchIdRef = useRef<number | null>(null);
   const lastTouchAtRef = useRef<number>(0);
 
-  const viewport = useViewportSize();
+  const manualFullscreenExitRef = useRef<boolean>(false);
+  const autoFullscreenLastAttemptRef = useRef<number>(0);
+
+  const orientationViewport = useOrientationViewport();
+  const viewport = useMemo(
+    () => ({ width: orientationViewport.width, height: orientationViewport.height }),
+    [orientationViewport.width, orientationViewport.height]
+  );
   const [joystickSprintCancelNonce, setJoystickSprintCancelNonce] = useState(0);
   const [screenMode, setScreenMode] = useState<ScreenMode>(() => {
     if (typeof window === 'undefined') return 'menu';
@@ -1248,12 +1262,94 @@ export default function App() {
     mobileSettings,
   ]);
 
+  useLayoutEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset[CSS_LANDSCAPE_DATA_ATTR] =
+      orientationViewport.isCssRotated ? 'true' : 'false';
+  }, [orientationViewport.isCssRotated]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(new Event('resize'));
+  }, [
+    orientationViewport.isCssRotated,
+    orientationViewport.width,
+    orientationViewport.height,
+  ]);
+
   useEffect(() => {
     const syncFullscreen = () => {
-      setIsFullscreen(isFullscreenActive());
+      const active = isFullscreenActive();
+      setIsFullscreen(active);
+      if (getFullscreenElement()) {
+        void lockLandscapeIfMobile();
+      }
     };
     syncFullscreen();
     return subscribeFullscreenChange(syncFullscreen);
+  }, []);
+
+  // Automatically enter fullscreen & lock landscape on first user touch/interaction on mobile/Android
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const isMobile = isTouchMobileDevice();
+    let disposed = false;
+
+    const tryAutoFullscreenAndLock = (ev: Event) => {
+      if (disposed || manualFullscreenExitRef.current) return;
+      if (shouldIgnoreAutoFullscreenTarget(ev.target, ev)) return;
+      if (isFullscreenActive()) {
+        if (isMobile) {
+          void lockLandscapeIfMobile();
+        }
+        return;
+      }
+      if (!isMobile) return;
+      const now = performance.now();
+      if (now - autoFullscreenLastAttemptRef.current < 450) return;
+      autoFullscreenLastAttemptRef.current = now;
+      void requestAppFullscreen({ lockLandscape: true }).then((entered) => {
+        if (!disposed && entered) {
+          setIsFullscreen(true);
+        }
+      });
+    };
+
+    const preventGestureZoom = (ev: Event) => {
+      if (ev.cancelable) ev.preventDefault();
+    };
+    const preventMultiTouchZoom = (ev: TouchEvent) => {
+      if (ev.touches.length > 1 && ev.cancelable) {
+        ev.preventDefault();
+      }
+    };
+
+    window.addEventListener('pointerdown', tryAutoFullscreenAndLock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('touchstart', tryAutoFullscreenAndLock, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
+    document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
+    document.addEventListener('gestureend', preventGestureZoom, { passive: false });
+    document.addEventListener('touchmove', preventMultiTouchZoom, { passive: false });
+
+    return () => {
+      disposed = true;
+      window.removeEventListener('pointerdown', tryAutoFullscreenAndLock, {
+        capture: true,
+      });
+      window.removeEventListener('touchstart', tryAutoFullscreenAndLock, {
+        capture: true,
+      });
+      document.removeEventListener('gesturestart', preventGestureZoom);
+      document.removeEventListener('gesturechange', preventGestureZoom);
+      document.removeEventListener('gestureend', preventGestureZoom);
+      document.removeEventListener('touchmove', preventMultiTouchZoom);
+    };
   }, []);
 
   // Keep phone screen awake during active gameplay (released on pause/background)
@@ -1406,11 +1502,13 @@ export default function App() {
 
   const toggleFullscreen = useCallback(async () => {
     if (!getFullscreenElement()) {
+      manualFullscreenExitRef.current = false;
       const entered = await requestAppFullscreen({ lockLandscape: true });
       if (entered) {
         setIsFullscreen(true);
       }
     } else {
+      manualFullscreenExitRef.current = true;
       const exited = await exitAppFullscreen();
       if (exited) {
         setIsFullscreen(isFullscreenActive());
@@ -2647,7 +2745,7 @@ export default function App() {
       lastTouchAtRef.current = performance.now();
     }
     firePointerIdRef.current = e.pointerId;
-    fireLastPosRef.current = { x: e.clientX, y: e.clientY };
+    fireLastPosRef.current = getLiveClientToLogical(e.clientX, e.clientY);
     safeSetPointerCapture(el, e.pointerId);
     controlsRef.current.firing = true;
     controlsRef.current.fireTapQueued = true;
@@ -2658,9 +2756,10 @@ export default function App() {
   const handleFireMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (firePointerIdRef.current !== e.pointerId) return;
     e.stopPropagation();
-    const dx = e.clientX - fireLastPosRef.current.x;
-    const dy = e.clientY - fireLastPosRef.current.y;
-    fireLastPosRef.current = { x: e.clientX, y: e.clientY };
+    const pt = getLiveClientToLogical(e.clientX, e.clientY);
+    const dx = pt.x - fireLastPosRef.current.x;
+    const dy = pt.y - fireLastPosRef.current.y;
+    fireLastPosRef.current = pt;
     controlsRef.current.pendingLookDx += dx;
     controlsRef.current.pendingLookDy += dy;
   };
@@ -2688,8 +2787,9 @@ export default function App() {
       lastTouchAtRef.current = performance.now();
     }
     aimPointerIdRef.current = e.pointerId;
-    aimStartPosRef.current = { x: e.clientX, y: e.clientY };
-    aimLastPosRef.current = { x: e.clientX, y: e.clientY };
+    const aimPt = getLiveClientToLogical(e.clientX, e.clientY);
+    aimStartPosRef.current = aimPt;
+    aimLastPosRef.current = aimPt;
     aimDraggedRef.current = false;
     safeSetPointerCapture(el, e.pointerId);
     setHasLooked(true);
@@ -2698,13 +2798,14 @@ export default function App() {
   const handleAimMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (aimPointerIdRef.current !== e.pointerId) return;
     e.stopPropagation();
-    const dx = e.clientX - aimLastPosRef.current.x;
-    const dy = e.clientY - aimLastPosRef.current.y;
-    aimLastPosRef.current = { x: e.clientX, y: e.clientY };
+    const pt = getLiveClientToLogical(e.clientX, e.clientY);
+    const dx = pt.x - aimLastPosRef.current.x;
+    const dy = pt.y - aimLastPosRef.current.y;
+    aimLastPosRef.current = pt;
 
     const totalDist = Math.hypot(
-      e.clientX - aimStartPosRef.current.x,
-      e.clientY - aimStartPosRef.current.y
+      pt.x - aimStartPosRef.current.x,
+      pt.y - aimStartPosRef.current.y
     );
     if (totalDist > 6) {
       aimDraggedRef.current = true;
@@ -3087,14 +3188,30 @@ export default function App() {
   const showUnifiedLoading =
     updateGate.status !== 'updating' && !loadingOverlayDismissed;
 
+  const shellClassName = orientationViewport.isCssRotated
+    ? 'landscape-rotated-shell bg-stone-950 select-none'
+    : 'relative w-full h-[100dvh] overflow-hidden bg-stone-950 select-none';
+  const shellStyle: React.CSSProperties | undefined = orientationViewport.isCssRotated
+    ? {
+        width: `${orientationViewport.physicalHeight}px`,
+        height: `${orientationViewport.physicalWidth}px`,
+      }
+    : undefined;
+
   if (updateGate.status === 'updating') {
     return (
-      <StartupUpdateGate
-        status="updating"
-        currentVersion={updateGate.currentVersion}
-        latestVersion={updateGate.latestVersion}
-        updateMessage={updateGate.updateMessage}
-      />
+      <div
+        data-css-rotated={orientationViewport.isCssRotated ? 'true' : 'false'}
+        style={shellStyle}
+        className={shellClassName}
+      >
+        <StartupUpdateGate
+          status="updating"
+          currentVersion={updateGate.currentVersion}
+          latestVersion={updateGate.latestVersion}
+          updateMessage={updateGate.updateMessage}
+        />
+      </div>
     );
   }
 
@@ -3102,7 +3219,9 @@ export default function App() {
     <main
       dir="ltr"
       data-screen-mode={screenMode}
-      className="relative w-full h-[100dvh] overflow-hidden bg-stone-950 select-none"
+      data-css-rotated={orientationViewport.isCssRotated ? 'true' : 'false'}
+      style={shellStyle}
+      className={shellClassName}
     >
       {/* Full-viewport 3D Camp Scene */}
       <div className="absolute inset-0 z-0">
@@ -3561,14 +3680,14 @@ export default function App() {
             style={{
               top:
                 viewport.width < 560
-                  ? 'calc(max(16px, env(safe-area-inset-top, 0px)) + 106px)'
-                  : 'max(16px, env(safe-area-inset-top, 0px))',
+                  ? 'calc(max(16px, var(--sat)) + 106px)'
+                  : 'max(16px, var(--sat))',
               width:
                 viewport.width < 560
-                  ? 'min(276px, 74vw)'
+                  ? 'min(276px, 74%)'
                   : viewport.width < 960
-                    ? 'min(230px, 28vw)'
-                    : 'min(320px, 44vw)',
+                    ? 'min(230px, 28%)'
+                    : 'min(320px, 44%)',
               background: 'rgba(15, 23, 42, 0.78)',
               border: '1px solid rgba(255, 255, 255, 0.24)',
             }}
@@ -3630,8 +3749,8 @@ export default function App() {
           {!inVehicle ? (
             <div
               style={{
-                top: 'max(16px, env(safe-area-inset-top, 0px))',
-                left: 'max(16px, env(safe-area-inset-left, 0px))',
+                top: 'max(16px, var(--sat))',
+                left: 'max(16px, var(--sal))',
               }}
               className="pointer-events-none fixed flex items-center gap-2"
             >
@@ -3668,8 +3787,8 @@ export default function App() {
                 style={{
                   maxWidth:
                     viewport.width < 640
-                      ? 'min(140px, calc(100vw - 295px))'
-                      : 'min(165px, calc(50vw - 210px))',
+                      ? 'min(140px, calc(100% - 295px))'
+                      : 'min(165px, calc(50% - 210px))',
                 }}
                 className="pointer-events-none hidden sm:flex hud-glass-panel h-10 px-2.5 rounded-full items-center gap-1.5 text-[11px] font-bold text-white/95 whitespace-nowrap tabular-nums overflow-hidden"
               >
@@ -3691,8 +3810,8 @@ export default function App() {
           ) : (
             <div
               style={{
-                top: 'max(16px, env(safe-area-inset-top, 0px))',
-                left: 'calc(max(16px, env(safe-area-inset-left, 0px)) + 78px)',
+                top: 'max(16px, var(--sat))',
+                left: 'calc(max(16px, var(--sal)) + 78px)',
                 gap: '8px',
               }}
               className="pointer-events-none fixed flex items-center"
@@ -4219,7 +4338,7 @@ export default function App() {
               style={
                 compactPortrait
                   ? {
-                      top: 'calc(max(16px, env(safe-area-inset-top, 0px)) + 160px)',
+                      top: 'calc(max(16px, var(--sat)) + 160px)',
                       left: '50%',
                       transform: 'translateX(-50%)',
                     }
@@ -4327,8 +4446,8 @@ export default function App() {
             {/* Tactical Lean / Peek Q & E cleanly arranged below Pause (top: 66px) without crowding */}
             <div
               style={{
-                top: 'calc(max(16px, env(safe-area-inset-top, 0px)) + 50px)',
-                left: 'max(16px, env(safe-area-inset-left, 0px))',
+                top: 'calc(max(16px, var(--sat)) + 50px)',
+                left: 'max(16px, var(--sal))',
                 gap: '10px',
               }}
               className="pointer-events-none fixed z-20 flex items-center"

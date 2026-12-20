@@ -35,12 +35,40 @@
   --joy-size: 135px;
   --gap: clamp(8px, 2.2vh, 12px);
   --hud-gap: var(--gap);
-  --safe-top: max(14px, env(safe-area-inset-top, 0px));
-  --safe-left: max(20px, env(safe-area-inset-left, 0px));
-  --safe-right: max(20px, env(safe-area-inset-right, 0px));
-  --safe-bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  --safe-margin: max(16px, env(safe-area-inset-right, 0px));
+  --safe-top: max(14px, var(--sat));
+  --safe-left: max(20px, var(--sal));
+  --safe-right: max(20px, var(--sar));
+  --safe-bottom: max(16px, var(--sab));
+  --safe-margin: max(16px, var(--sar));
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
   --minimap-size: 135px;
+}
+
+.landscape-rotated-shell {
+  position: fixed !important;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  will-change: transform;
+  --sat: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-right, 0px);
+  --sal: env(safe-area-inset-bottom, 0px);
+  --safe-top: max(14px, var(--sat));
+  --safe-right: max(20px, var(--sar));
+  --safe-bottom: max(16px, var(--sab));
+  --safe-left: max(20px, var(--sal));
+  --safe-margin: max(16px, var(--sar));
 }
 
 .hud-glass-panel {

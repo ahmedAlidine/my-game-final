@@ -1,5 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  getLiveClientToLogical,
+  getLiveLogicalRectCenter,
+  getLogicalViewportSize,
+} from '../utils/landscapeOrientation';
+import {
   ArrowDown,
   ArrowLeft,
   ArrowLeftRight,
@@ -709,8 +714,8 @@ export const ControlCustomizerOverlay: React.FC<ControlCustomizerOverlayProps> =
             useDroneAnchor && anchor
               ? {
                   position: 'fixed',
-                  right: `calc(${anchor.rightPx - 4}px + env(safe-area-inset-right, 0px))`,
-                  bottom: `calc(${anchor.bottomPx - 4}px + env(safe-area-inset-bottom, 0px))`,
+                  right: `calc(${anchor.rightPx - 4}px + var(--sar))`,
+                  bottom: `calc(${anchor.bottomPx - 4}px + var(--sab))`,
                   opacity: item.opacity,
                 }
               : getControlFixedStyle(item, { tab, id: meta.id, viewport });
@@ -724,13 +729,13 @@ export const ControlCustomizerOverlay: React.FC<ControlCustomizerOverlayProps> =
                 e.stopPropagation();
                 setSelectedId(meta.id);
                 const rect = e.currentTarget.getBoundingClientRect();
-                const cx = rect.left + rect.width / 2;
-                const cy = rect.top + rect.height / 2;
+                const center = getLiveLogicalRectCenter(rect);
+                const pt = getLiveClientToLogical(e.clientX, e.clientY);
                 dragRef.current = {
                   pointerId: e.pointerId,
                   controlId: meta.id,
-                  offsetX: e.clientX - cx,
-                  offsetY: e.clientY - cy,
+                  offsetX: pt.x - center.x,
+                  offsetY: pt.y - center.y,
                 };
                 safeSetPointerCapture(e.currentTarget, e.pointerId);
               }}
@@ -740,10 +745,12 @@ export const ControlCustomizerOverlay: React.FC<ControlCustomizerOverlayProps> =
                   return;
                 }
                 e.stopPropagation();
-                const vw = Math.max(1, window.innerWidth);
-                const vh = Math.max(1, window.innerHeight);
-                const nextX = ((e.clientX - drag.offsetX) / vw) * 100;
-                const nextY = ((e.clientY - drag.offsetY) / vh) * 100;
+                const logicalVp = getLogicalViewportSize();
+                const vw = Math.max(1, logicalVp.width);
+                const vh = Math.max(1, logicalVp.height);
+                const pt = getLiveClientToLogical(e.clientX, e.clientY);
+                const nextX = ((pt.x - drag.offsetX) / vw) * 100;
+                const nextY = ((pt.y - drag.offsetY) / vh) * 100;
                 updateControl(meta.id, { xPct: nextX, yPct: nextY });
               }}
               onPointerUp={(e) => {

@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { getLiveClientToLogical } from '../utils/landscapeOrientation';
 import { LocateFixed, Maximize2, Minus, Plus, Trophy, X } from 'lucide-react';
 import {
   CapturePointsMap,
@@ -765,7 +766,8 @@ export const LiveTacticalRadar: React.FC<LiveTacticalRadarProps> = ({
                 handleZoomStep(e.deltaY < 0 ? 0.3 : -0.3);
               }}
               onPointerDown={(e) => {
-                dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+                const pt = getLiveClientToLogical(e.clientX, e.clientY);
+                dragRef.current = { active: true, lastX: pt.x, lastY: pt.y };
                 try {
                   e.currentTarget.setPointerCapture(e.pointerId);
                 } catch {
@@ -774,10 +776,11 @@ export const LiveTacticalRadar: React.FC<LiveTacticalRadarProps> = ({
               }}
               onPointerMove={(e) => {
                 if (!dragRef.current.active) return;
-                const dx = e.clientX - dragRef.current.lastX;
-                const dy = e.clientY - dragRef.current.lastY;
-                dragRef.current.lastX = e.clientX;
-                dragRef.current.lastY = e.clientY;
+                const pt = getLiveClientToLogical(e.clientX, e.clientY);
+                const dx = pt.x - dragRef.current.lastX;
+                const dy = pt.y - dragRef.current.lastY;
+                dragRef.current.lastX = pt.x;
+                dragRef.current.lastY = pt.y;
                 setPan((prev) => clampPanForZoom(zoom, prev.x + dx, prev.y + dy));
               }}
               onPointerUp={() => {

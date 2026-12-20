@@ -25,9 +25,9 @@ function createMemoryStorage(initial: Record<string, string> = {}) {
 }
 
 test('APP_VERSION and INSTALLED_VERSION_STORAGE_KEY defaults', () => {
-  assert.equal(APP_VERSION, '1.0.12');
+  assert.equal(APP_VERSION, '1.0.30');
   assert.equal(INSTALLED_VERSION_STORAGE_KEY, 'installed_game_version');
-  assert.equal(DEFAULT_FIREBASE_APP_CONFIG.latest_version, '1.0.12');
+  assert.equal(DEFAULT_FIREBASE_APP_CONFIG.latest_version, '1.0.30');
   assert.equal(DEFAULT_FIREBASE_APP_CONFIG.force_update, false);
 });
 
@@ -51,24 +51,24 @@ test('getInstalledGameVersion falls back to APP_VERSION when empty and reads sav
 
 test('isNewerVersionAvailable prevents repeat update once installed_game_version matches remote latest_version', () => {
   const storage = createMemoryStorage();
-  // First launch: installed is empty -> falls back to 1.0.12 -> remote 1.0.13 triggers update
+  // First launch: installed is empty -> falls back to 1.0.30 -> remote 1.0.31 triggers update
   assert.equal(
-    isNewerVersionAvailable('1.0.13', getInstalledGameVersion(storage)),
+    isNewerVersionAvailable('1.0.31', getInstalledGameVersion(storage)),
     true
   );
 
   // Saved immediately before reload
-  saveInstalledGameVersion('1.0.13', storage);
+  saveInstalledGameVersion('1.0.31', storage);
 
   // Subsequent opens: installed === remote -> skips update completely
   assert.equal(
-    isNewerVersionAvailable('1.0.13', getInstalledGameVersion(storage)),
+    isNewerVersionAvailable('1.0.31', getInstalledGameVersion(storage)),
     false
   );
   assert.equal(
     isMandatoryUpdateRequired(
       {
-        latest_version: '1.0.13',
+        latest_version: '1.0.31',
         force_update: true,
         update_url: '',
         update_message: '',
@@ -78,9 +78,9 @@ test('isNewerVersionAvailable prevents repeat update once installed_game_version
     false
   );
 
-  // Next remote release 1.0.14 triggers update again
+  // Next remote release 1.0.32 triggers update again
   assert.equal(
-    isNewerVersionAvailable('1.0.14', getInstalledGameVersion(storage)),
+    isNewerVersionAvailable('1.0.32', getInstalledGameVersion(storage)),
     true
   );
 });

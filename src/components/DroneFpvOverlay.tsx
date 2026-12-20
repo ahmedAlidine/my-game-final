@@ -414,8 +414,8 @@ export const DroneFpvOverlay: React.FC<DroneFpvOverlayProps> = ({
     if (!isPortrait && isDefaultDroneControlItem(id, item)) {
       return {
         position: 'fixed',
-        right: `calc(${anchor.rightPx}px + env(safe-area-inset-right, 0px))`,
-        bottom: `calc(${anchor.bottomPx}px + env(safe-area-inset-bottom, 0px))`,
+        right: `calc(${anchor.rightPx}px + var(--sar))`,
+        bottom: `calc(${anchor.bottomPx}px + var(--sab))`,
         width: `${anchor.sizePx}px`,
         height: `${anchor.sizePx}px`,
         opacity: item.opacity,
@@ -470,12 +470,12 @@ export const DroneFpvOverlay: React.FC<DroneFpvOverlayProps> = ({
         data-testid="drone-hud-container"
         style={{
           aspectRatio: '20 / 9',
-          width: '100vw',
-          height: '100vh',
-          paddingLeft: 'max(24px, env(safe-area-inset-left, 24px))',
-          paddingRight: 'max(24px, env(safe-area-inset-right, 24px))',
-          paddingTop: 'max(14px, env(safe-area-inset-top, 14px))',
-          paddingBottom: 'max(14px, env(safe-area-inset-bottom, 14px))',
+          width: '100%',
+          height: '100%',
+          paddingLeft: 'max(24px, var(--safe-left, 24px))',
+          paddingRight: 'max(24px, var(--safe-right, 24px))',
+          paddingTop: 'max(14px, var(--safe-top, 14px))',
+          paddingBottom: 'max(14px, var(--safe-bottom, 14px))',
         }}
         className="pointer-events-none relative flex flex-col justify-between"
       >

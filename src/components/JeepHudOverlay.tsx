@@ -432,8 +432,8 @@ export const JeepHudOverlay: React.FC<JeepHudOverlayProps> = ({
         docked
           ? {
               position: 'fixed',
-              top: 'max(16px, env(safe-area-inset-top, 0px))',
-              left: 'max(16px, env(safe-area-inset-left, 0px))',
+              top: 'max(16px, var(--sat))',
+              left: 'max(16px, var(--sal))',
               opacity: layout.radar.opacity,
             }
           : getControlFixedStyle(layout.radar, { tab: 'vehicle', id: 'radar', viewport })
@@ -754,8 +754,8 @@ export const JeepHudOverlay: React.FC<JeepHudOverlayProps> = ({
           {/* Bottom-Left (left: 24px, bottom: 24px): Circular glass LEFT/RIGHT with LIGHTS & HORN directly above */}
           <div
             style={{
-              left: 'max(24px, env(safe-area-inset-left, 24px))',
-              bottom: 'max(24px, env(safe-area-inset-bottom, 24px))',
+              left: 'max(24px, var(--sal))',
+              bottom: 'max(24px, var(--sab))',
               gap: '10px',
             }}
             className="pointer-events-none fixed z-20 flex flex-col items-start"
@@ -771,8 +771,8 @@ export const JeepHudOverlay: React.FC<JeepHudOverlayProps> = ({
               with FIRE MG, SMOKE, CAMERA, EXIT arranged cleanly above without touching top-right minimap */}
           <div
             style={{
-              right: 'max(24px, env(safe-area-inset-right, 24px))',
-              bottom: 'max(24px, env(safe-area-inset-bottom, 24px))',
+              right: 'max(24px, var(--sar))',
+              bottom: 'max(24px, var(--sab))',
               gap: '6px',
             }}
             className="pointer-events-none fixed z-20 flex flex-col items-end"
@@ -802,8 +802,8 @@ export const JeepHudOverlay: React.FC<JeepHudOverlayProps> = ({
           {isDefaultRightCluster ? (
             <div
               style={{
-                right: 'max(24px, env(safe-area-inset-right, 24px))',
-                bottom: 'max(24px, env(safe-area-inset-bottom, 24px))',
+                right: 'max(24px, var(--sar))',
+                bottom: 'max(24px, var(--sab))',
                 gap: '6px',
               }}
               className="pointer-events-none fixed z-20 flex flex-col items-end"

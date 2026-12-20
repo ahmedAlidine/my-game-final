@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import {
+  getLiveClientToLogical,
+  getLogicalViewportSize,
+} from '../utils/landscapeOrientation';
 import { createProceduralTextures } from '../scene/textures';
 import {
   CITY_HALF_EXTENT,
@@ -3883,8 +3887,9 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
       audio.unlock();
       if (lookPointerId !== null) return;
       lookPointerId = e.pointerId;
-      lastLookX = e.clientX;
-      lastLookY = e.clientY;
+      const pt = getLiveClientToLogical(e.clientX, e.clientY);
+      lastLookX = pt.x;
+      lastLookY = pt.y;
       lastLookTime = performance.now();
       yawInertia = 0;
       pitchInertia = 0;
@@ -3902,10 +3907,11 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
       const dt = Math.max(0.004, (now - lastLookTime) / 1000);
       lastLookTime = now;
 
-      const dx = e.clientX - lastLookX;
-      const dy = e.clientY - lastLookY;
-      lastLookX = e.clientX;
-      lastLookY = e.clientY;
+      const pt = getLiveClientToLogical(e.clientX, e.clientY);
+      const dx = pt.x - lastLookX;
+      const dy = pt.y - lastLookY;
+      lastLookX = pt.x;
+      lastLookY = pt.y;
 
       applyLookStep(dx, dy, dt, e.pointerType === 'mouse', true);
     };
@@ -3938,17 +3944,21 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
         }
       }
 
-      const rightThresholdX = window.innerWidth * 0.4;
+      const rightThresholdX = getLogicalViewportSize().width * 0.4;
       let chosen: Touch | null = null;
+      let chosenPt = { x: 0, y: 0 };
       let chosenIsRight = false;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const candidate = e.changedTouches[i];
-        const isRight = candidate.clientX >= rightThresholdX;
+        const pt = getLiveClientToLogical(candidate.clientX, candidate.clientY);
+        const isRight = pt.x >= rightThresholdX;
         if (!chosen) {
           chosen = candidate;
+          chosenPt = pt;
           chosenIsRight = isRight;
-        } else if (isRight && (!chosenIsRight || candidate.clientX > chosen.clientX)) {
+        } else if (isRight && (!chosenIsRight || pt.x > chosenPt.x)) {
           chosen = candidate;
+          chosenPt = pt;
           chosenIsRight = true;
         }
       }
@@ -3961,8 +3971,8 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
 
       lookTouchId = chosen.identifier;
       lookTouchOnRight = chosenIsRight;
-      lastLookX = chosen.clientX;
-      lastLookY = chosen.clientY;
+      lastLookX = chosenPt.x;
+      lastLookY = chosenPt.y;
       lastLookTime = performance.now();
       yawInertia = 0;
       pitchInertia = 0;
@@ -3977,10 +3987,11 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
           const now = performance.now();
           const dt = Math.max(0.004, Math.min(0.08, (now - lastLookTime) / 1000));
           lastLookTime = now;
-          const dx = t.clientX - lastLookX;
-          const dy = t.clientY - lastLookY;
-          lastLookX = t.clientX;
-          lastLookY = t.clientY;
+          const pt = getLiveClientToLogical(t.clientX, t.clientY);
+          const dx = pt.x - lastLookX;
+          const dy = pt.y - lastLookY;
+          lastLookX = pt.x;
+          lastLookY = pt.y;
           applyLookStep(dx, dy, dt, false, true);
           break;
         }
@@ -4187,6 +4198,7 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
     window.addEventListener('orientationchange', handleResize);
     document.addEventListener('fullscreenchange', handleResize);
     document.addEventListener('webkitfullscreenchange', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
 
     let lastClockMs = performance.now();
     let totalElapsedSec = 0;
@@ -12206,6 +12218,7 @@ const CampViewportInner: React.FC<CampViewportProps> = ({
       window.removeEventListener('orientationchange', handleResize);
       document.removeEventListener('fullscreenchange', handleResize);
       document.removeEventListener('webkitfullscreenchange', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
 
       setFlirThermalVision(false);
       for (let i = 0; i < divingDrones.length; i++) {

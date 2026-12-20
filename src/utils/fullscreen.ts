@@ -62,21 +62,33 @@ export function canRequestFullscreen(): boolean {
   );
 }
 
-export async function lockLandscapeIfMobile(): Promise<void> {
-  if (typeof window === 'undefined' || typeof screen === 'undefined') return;
+export async function lockLandscapeIfMobile(): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof screen === 'undefined') return false;
   try {
     const isTouch =
       (typeof window.matchMedia === 'function' &&
         window.matchMedia('(pointer: coarse)').matches) ||
-      (navigator.maxTouchPoints ?? 0) > 0;
-    if (!isTouch) return;
+      (navigator.maxTouchPoints ?? 0) > 0 ||
+      /Android|iPhone|iPad|iPod|Mobile|wv|WebView/i.test(navigator.userAgent || '');
+    if (!isTouch) return false;
     const orientation = screen.orientation as OrientationWithLock | undefined;
     if (orientation && typeof orientation.lock === 'function') {
-      await orientation.lock('landscape');
+      try {
+        await orientation.lock('landscape');
+        return true;
+      } catch {
+        try {
+          await orientation.lock('landscape-primary');
+          return true;
+        } catch {
+          return false;
+        }
+      }
     }
   } catch {
     // Orientation lock may be unsupported or blocked outside fullscreen
   }
+  return false;
 }
 
 export async function requestAppFullscreen(options?: {
@@ -150,14 +162,11 @@ export async function requestAppFullscreen(options?: {
     }
   }
 
-  if (entered || Boolean(getFullscreenElement())) {
-    if (options?.lockLandscape) {
-      await lockLandscapeIfMobile();
-    }
-    return true;
+  if (options?.lockLandscape) {
+    await lockLandscapeIfMobile();
   }
 
-  return false;
+  return entered || Boolean(getFullscreenElement());
 }
 
 export async function exitAppFullscreen(): Promise<boolean> {

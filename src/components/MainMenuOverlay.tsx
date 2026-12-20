@@ -625,7 +625,7 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
     <div
       dir="ltr"
       style={{ backgroundImage: `url(${modernBaseBg})` }}
-      className="pointer-events-auto relative h-[100dvh] w-full overflow-hidden flex flex-col justify-between bg-[#141618] bg-cover bg-center bg-no-repeat"
+      className="pointer-events-auto relative h-full w-full overflow-hidden flex flex-col justify-between bg-[#141618] bg-cover bg-center bg-no-repeat"
     >
       {/* Subtle cinematic vignette scrim (keeps hangar center crisp and unobstructed) */}
       <div

@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { JoystickInput } from '../types/controls';
 import { evaluateJoystickDrag } from '../utils/joystickSprint';
+import {
+  getLiveClientToLogical,
+  getLiveLogicalRectCenter,
+  getLiveLogicalScaleFactor,
+} from '../utils/landscapeOrientation';
 import { safeSetPointerCapture } from '../utils/multiTouch';
 
 interface MobileJoystickProps {
@@ -46,10 +51,13 @@ export const MobileJoystick: React.FC<MobileJoystickProps> = ({
   const fallbackDiameter = typeof size === 'number' ? size : 135;
   const getLiveMaxRadius = () => {
     const pad = padRef.current;
+    const rect = pad?.getBoundingClientRect() ?? null;
     const w =
       pad && pad.offsetWidth > 0
         ? pad.offsetWidth
-        : pad?.getBoundingClientRect().width || fallbackDiameter;
+        : rect
+          ? Math.max(rect.width, rect.height)
+          : fallbackDiameter;
     return w * 0.4;
   };
 
@@ -110,15 +118,16 @@ export const MobileJoystick: React.FC<MobileJoystickProps> = ({
     const baseWidth =
       pad && pad.offsetWidth > 0
         ? pad.offsetWidth
-        : rect && rect.width > 0
-          ? rect.width
+        : rect
+          ? Math.max(rect.width, rect.height)
           : fallbackDiameter;
     const scaleFactor =
-      pad && rect && rect.width > 0
-        ? Math.max(0.25, rect.width / Math.max(1, baseWidth))
+      pad && rect && rect.width > 0 && rect.height > 0
+        ? getLiveLogicalScaleFactor(rect, baseWidth)
         : 1;
-    const dx = (clientX - originRef.current.x) / scaleFactor;
-    const dy = (clientY - originRef.current.y) / scaleFactor;
+    const pt = getLiveClientToLogical(clientX, clientY);
+    const dx = (pt.x - originRef.current.x) / scaleFactor;
+    const dy = (pt.y - originRef.current.y) / scaleFactor;
 
     const drag = evaluateJoystickDrag(
       dx,
@@ -161,18 +170,21 @@ export const MobileJoystick: React.FC<MobileJoystickProps> = ({
     }
 
     const rect = pad.getBoundingClientRect();
-    const baseWidth = pad.offsetWidth > 0 ? pad.offsetWidth : rect.width || fallbackDiameter;
-    const scaleFactor = Math.max(0.25, rect.width / Math.max(1, baseWidth));
-    const restCenterX = rect.left + rect.width / 2;
-    const restCenterY = rect.top + rect.height / 2;
+    const baseWidth =
+      pad.offsetWidth > 0
+        ? pad.offsetWidth
+        : Math.max(rect.width, rect.height) || fallbackDiameter;
+    const scaleFactor = getLiveLogicalScaleFactor(rect, baseWidth);
+    const restCenter = getLiveLogicalRectCenter(rect);
+    const pt = getLiveClientToLogical(clientX, clientY);
 
     const maxShift = 18;
-    const shiftX = Math.max(-maxShift, Math.min(maxShift, (clientX - restCenterX) / scaleFactor));
-    const shiftY = Math.max(-maxShift, Math.min(maxShift, (clientY - restCenterY) / scaleFactor));
+    const shiftX = Math.max(-maxShift, Math.min(maxShift, (pt.x - restCenter.x) / scaleFactor));
+    const shiftY = Math.max(-maxShift, Math.min(maxShift, (pt.y - restCenter.y) / scaleFactor));
 
     originRef.current = {
-      x: restCenterX + shiftX * scaleFactor,
-      y: restCenterY + shiftY * scaleFactor,
+      x: restCenter.x + shiftX * scaleFactor,
+      y: restCenter.y + shiftY * scaleFactor,
     };
 
     lockHoverRef.current = false;

@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  getLiveClientToLogical,
+  getLiveLogicalRectCenter,
+  getLiveLogicalScaleFactor,
+  getLiveLogicalVerticalNorm,
+  isAppCssLandscapeRotated,
+} from '../utils/landscapeOrientation';
+import {
   AlertTriangle,
   ArrowDown,
   ArrowLeft,
@@ -117,20 +124,22 @@ export const FlightHudOverlay: React.FC<FlightHudOverlayProps> = ({
     const el = stickRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    const scaleFactor = rect.width / Math.max(1, el.offsetWidth || rect.width);
-    const maxR = rect.width * 0.34;
-    let dx = clientX - cx;
-    let dy = clientY - cy;
+    const rotated = isAppCssLandscapeRotated();
+    const center = getLiveLogicalRectCenter(rect);
+    const pt = getLiveClientToLogical(clientX, clientY);
+    const renderedW = rotated ? rect.height : rect.width;
+    const scaleFactor = getLiveLogicalScaleFactor(rect, el.offsetWidth || renderedW);
+    const maxR = Math.max(1, renderedW * 0.34);
+    let dx = pt.x - center.x;
+    let dy = pt.y - center.y;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR && dist > 1e-4) {
       dx = (dx / dist) * maxR;
       dy = (dy / dist) * maxR;
     }
     setStickOffset({
-      x: dx / Math.max(0.25, scaleFactor),
-      y: dy / Math.max(0.25, scaleFactor),
+      x: dx / scaleFactor,
+      y: dy / scaleFactor,
     });
     controlsRef.current.flightRoll = Math.max(-1, Math.min(1, dx / maxR));
     // Standard flight stick: Pull DOWN (dy > 0) = climb (+1), Push UP = dive (-1)
@@ -144,12 +153,11 @@ export const FlightHudOverlay: React.FC<FlightHudOverlayProps> = ({
     controlsRef.current.flightPitch = 0;
   };
 
-  const updateThrottleFromClientY = (clientY: number) => {
+  const updateThrottleFromClient = (clientX: number, clientY: number) => {
     const el = sliderRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const norm = 1 - (clientY - rect.top) / Math.max(1, rect.height);
-    controlsRef.current.flightThrottle = Math.max(0, Math.min(1, norm));
+    controlsRef.current.flightThrottle = getLiveLogicalVerticalNorm(clientX, clientY, rect);
   };
 
   const startThrottleStep = (dir: 1 | -1) => {
@@ -419,12 +427,12 @@ export const FlightHudOverlay: React.FC<FlightHudOverlayProps> = ({
             if (hasLiveCapture(e.currentTarget, sliderPointerIdRef.current)) return;
             sliderPointerIdRef.current = e.pointerId;
             safeSetPointerCapture(e.currentTarget, e.pointerId);
-            updateThrottleFromClientY(e.clientY);
+            updateThrottleFromClient(e.clientX, e.clientY);
           }}
           onPointerMove={(e) => {
             if (sliderPointerIdRef.current !== e.pointerId) return;
             e.stopPropagation();
-            updateThrottleFromClientY(e.clientY);
+            updateThrottleFromClient(e.clientX, e.clientY);
           }}
           onPointerUp={(e) => {
             if (sliderPointerIdRef.current !== e.pointerId) return;
@@ -855,8 +863,8 @@ export const FlightHudOverlay: React.FC<FlightHudOverlayProps> = ({
           {/* Top-Left Vertical Stack: Radar + Speed/Alt/Fuel Telemetry, with CAMERA cleanly below */}
           <div
             style={{
-              top: 'max(16px, env(safe-area-inset-top, 0px))',
-              left: 'max(16px, env(safe-area-inset-left, 0px))',
+              top: 'max(16px, var(--sat))',
+              left: 'max(16px, var(--sal))',
               gap: '8px',
             }}
             className="pointer-events-none fixed z-20 flex flex-col items-start"
@@ -868,8 +876,8 @@ export const FlightHudOverlay: React.FC<FlightHudOverlayProps> = ({
           {/* Left Bottom: Flight Stick + Throttle Dock */}
           <div
             style={{
-              left: 'max(24px, env(safe-area-inset-left, 24px))',
-              bottom: 'max(24px, env(safe-area-inset-bottom, 24px))',
+              left: 'max(24px, var(--sal))',
+              bottom: 'max(24px, var(--sab))',
               gap: '14px',
             }}
             className="pointer-events-none fixed z-20 flex items-end"
@@ -883,8 +891,8 @@ export const FlightHudOverlay: React.FC<FlightHudOverlayProps> = ({
               Right Column: EJECT, AIM-9X/AGM-65, MISSILE */}
           <div
             style={{
-              right: 'max(24px, env(safe-area-inset-right, 24px))',
-              bottom: 'max(24px, env(safe-area-inset-bottom, 24px))',
+              right: 'max(24px, var(--sar))',
+              bottom: 'max(24px, var(--sab))',
               gap: '14px',
             }}
             className="pointer-events-none fixed z-20 flex items-end"

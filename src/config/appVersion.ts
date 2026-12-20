@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.12';
+export const APP_VERSION = '1.0.30';
 export const INSTALLED_VERSION_STORAGE_KEY = 'installed_game_version';
 export const SILENT_UPDATE_DELAY_MS = 2000;
 

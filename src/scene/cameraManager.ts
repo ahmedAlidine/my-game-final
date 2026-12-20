@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getLogicalViewportSize } from '../utils/landscapeOrientation';
 
 export interface ChaseCameraProfile {
   distance: number;
@@ -29,10 +30,11 @@ export const OTS_ADS_FOV_DEG = 40;
 
 export class ResponsiveCameraManager {
   private readonly sizeCache = new Map<string, THREE.Vector3>();
-  private _isLandscape =
-    typeof window !== 'undefined'
-      ? window.innerWidth > window.innerHeight
-      : true;
+  private _isLandscape = (() => {
+    if (typeof window === 'undefined') return true;
+    const lv = getLogicalViewportSize();
+    return lv.width >= lv.height;
+  })();
   private _userFovOffset = 0;
 
   public get isLandscape(): boolean {
@@ -51,11 +53,9 @@ export class ResponsiveCameraManager {
   ): boolean {
     const safeW = Math.max(1, width);
     const safeH = Math.max(1, height);
-    const winLandscape =
-      typeof window !== 'undefined'
-        ? window.innerWidth > window.innerHeight
-        : safeW > safeH;
-    this._isLandscape = winLandscape || safeW > safeH;
+    const lv =
+      typeof window !== 'undefined' ? getLogicalViewportSize() : { width: safeW, height: safeH };
+    this._isLandscape = lv.width >= lv.height || safeW >= safeH;
 
     const aspect = safeW / safeH;
     for (let i = 0; i < cameras.length; i++) {

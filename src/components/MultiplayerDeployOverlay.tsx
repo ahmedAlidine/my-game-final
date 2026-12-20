@@ -247,7 +247,7 @@ export const MultiplayerDeployOverlay: React.FC<MultiplayerDeployOverlayProps> =
     <div
       dir="ltr"
       data-testid="multiplayer-deploy-overlay"
-      className="fixed inset-0 z-40 h-[100dvh] w-full flex flex-col justify-between bg-[#111410]/92 select-none overflow-hidden"
+      className="fixed inset-0 z-40 h-full w-full flex flex-col justify-between bg-[#111410]/92 select-none overflow-hidden"
     >
       {/* Top Header Bar */}
       <header className="shrink-0 px-3 pt-2 pb-1.5 sm:px-6 sm:pt-3 [@media(max-height:520px)]:py-1 flex items-start justify-between gap-2 border-b border-[#4A5243]/60 bg-[#1A1D18]/85">

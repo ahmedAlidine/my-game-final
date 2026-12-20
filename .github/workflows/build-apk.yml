@@ -22,8 +22,9 @@ jobs:
       - name: Setup Capacitor & Build APK
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          echo '{"appId":"com.mygame.app","appName":"My Game","webDir":"dist"}' > capacitor.config.json
+          echo '{"appId":"com.basra.game","appName":"أبطال البصرة","webDir":"dist"}' > capacitor.config.json
           npx cap add android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/g' android/app/src/main/AndroidManifest.xml
           npx cap sync
           cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK

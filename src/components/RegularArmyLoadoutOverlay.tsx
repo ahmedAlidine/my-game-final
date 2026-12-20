@@ -288,7 +288,7 @@ export const RegularArmyLoadoutOverlay: React.FC<RegularArmyLoadoutOverlayProps>
 
       {/* Full-Screen Centered 3D Soldier / Vehicle Preview Stage */}
       <div className="absolute inset-0 z-10 flex items-center justify-center">
-        <div className="relative h-full w-full max-w-[100vw]">
+        <div className="relative h-full w-full max-w-full">
           <ArmoryPreview3D
             subject={previewSubject}
             weaponId={selectedWeapon}

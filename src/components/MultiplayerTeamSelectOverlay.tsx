@@ -159,7 +159,7 @@ export const MultiplayerTeamSelectOverlay: React.FC<MultiplayerTeamSelectOverlay
     <div
       dir="ltr"
       data-testid="multiplayer-team-select-overlay"
-      className="fixed inset-0 z-50 h-[100dvh] w-full overflow-hidden flex flex-col justify-between bg-[#0f1314] text-[#f2ece0] select-none"
+      className="fixed inset-0 z-50 h-full w-full overflow-hidden flex flex-col justify-between bg-[#0f1314] text-[#f2ece0] select-none"
     >
       {/* Atmospheric blurred command-map backdrop */}
       <img

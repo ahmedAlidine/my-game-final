@@ -195,7 +195,7 @@ export const WeaponCalibrationPanel: React.FC<WeaponCalibrationPanelProps> = ({
         background: 'rgba(11, 18, 32, 0.92)',
         border: '1px solid rgba(251, 191, 36, 0.42)',
       }}
-      className="pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-30 w-[calc(100vw-20px)] max-w-[332px] max-h-[68vh] sm:max-h-[82vh] overflow-y-auto rounded-2xl p-2.5 text-white shadow-[0_14px_40px_rgba(0,0,0,0.72)] select-none"
+      className="pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-30 w-[calc(100%-20px)] max-w-[332px] max-h-[68%] sm:max-h-[82%] overflow-y-auto rounded-2xl p-2.5 text-white shadow-[0_14px_40px_rgba(0,0,0,0.72)] select-none"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-700/80">

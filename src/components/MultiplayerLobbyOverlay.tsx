@@ -266,7 +266,7 @@ export const MultiplayerLobbyOverlay: React.FC<MultiplayerLobbyOverlayProps> = (
     <div
       dir="rtl"
       data-testid="multiplayer-lobby"
-      className="fixed inset-0 z-40 h-[100dvh] w-full overflow-hidden flex flex-col bg-[#101211] text-stone-100 select-none"
+      className="fixed inset-0 z-40 h-full w-full overflow-hidden flex flex-col bg-[#101211] text-stone-100 select-none"
     >
       {/* Atmospheric Military Hangar Backdrop */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">

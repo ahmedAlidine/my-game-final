@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getLiveClientToLogical } from '../utils/landscapeOrientation';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ArrowLeftRight } from 'lucide-react';
@@ -653,8 +654,9 @@ export const ArmoryPreview3D: React.FC<ArmoryPreview3DProps> = ({
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       dragging = true;
       activePointerId = e.pointerId;
-      lastClientX = e.clientX;
-      lastClientY = e.clientY;
+      const pt = getLiveClientToLogical(e.clientX, e.clientY);
+      lastClientX = pt.x;
+      lastClientY = pt.y;
       setHasInteracted(true);
       try {
         canvas.setPointerCapture(e.pointerId);
@@ -665,10 +667,11 @@ export const ArmoryPreview3D: React.FC<ArmoryPreview3DProps> = ({
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging || activePointerId !== e.pointerId) return;
-      const dx = e.clientX - lastClientX;
-      const dy = e.clientY - lastClientY;
-      lastClientX = e.clientX;
-      lastClientY = e.clientY;
+      const pt = getLiveClientToLogical(e.clientX, e.clientY);
+      const dx = pt.x - lastClientX;
+      const dy = pt.y - lastClientY;
+      lastClientX = pt.x;
+      lastClientY = pt.y;
       targetYaw += dx * 0.011;
       targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.007, -0.45, 0.62);
       autoSpinResumeAt = performance.now() + 1400;
